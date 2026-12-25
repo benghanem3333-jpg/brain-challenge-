@@ -1,0 +1,49 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'brain_challenge_flutter_project.zip'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Extract game
+        run: unzip -q brain_challenge_flutter_project.zip
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Check Firebase setup
+        run: |
+          cd brain_challenge
+          test -f lib/firebase_options.dart || {
+            echo "Firebase setup is still required."
+            exit 1
+          }
+
+      - name: Build APK
+        run: |
+          cd brain_challenge
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Brain-Challenge-APK
+          path: brain_challenge/build/app/outputs/flutter-apk/app-release.apk
